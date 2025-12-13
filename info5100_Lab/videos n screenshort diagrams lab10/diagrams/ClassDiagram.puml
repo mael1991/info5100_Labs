@@ -1,0 +1,290 @@
+@startuml Campus Maintenance System - Class Diagram
+
+' Title
+title Campus Maintenance Request System - Class Diagram
+
+' Abstract Base Class
+abstract class BaseEntity {
+  # int id
+  # LocalDateTime createdAt
+  # LocalDateTime updatedAt
+  + {abstract} String toString()
+  + {abstract} boolean equals(Object obj)
+  + {abstract} int hashCode()
+  + getId(): int
+  + setId(int id): void
+  + getCreatedAt(): LocalDateTime
+  + getUpdatedAt(): LocalDateTime
+}
+
+' Enterprise Class
+class Enterprise {
+  - String name
+  - String type
+  - String address
+  - String phone
+  - String email
+  - boolean isActive
+  + Enterprise()
+  + getName(): String
+  + setName(String name): void
+  + getType(): String
+  + setType(String type): void
+  + getAddress(): String
+  + getPhone(): String
+  + getEmail(): String
+  + isActive(): boolean
+  + toString(): String
+  + equals(Object obj): boolean
+  + hashCode(): int
+}
+
+' Role Class
+class Role {
+  - String roleName
+  - String roleType
+  - String description
+  + Role()
+  + getRoleName(): String
+  + setRoleName(String roleName): void
+  + getRoleType(): String
+  + getDescription(): String
+  + toString(): String
+  + equals(Object obj): boolean
+  + hashCode(): int
+}
+
+' User Class
+class User {
+  - String username
+  - String password
+  - String fullName
+  - String email
+  - String phone
+  - Role role
+  - Enterprise enterprise
+  - boolean isActive
+  + User()
+  + getUsername(): String
+  + setUsername(String username): void
+  + getPassword(): String
+  + setPassword(String password): void
+  + getFullName(): String
+  + getRole(): Role
+  + setRole(Role role): void
+  + getEnterprise(): Enterprise
+  + setEnterprise(Enterprise enterprise): void
+  + isActive(): boolean
+  + authenticate(String password): boolean
+  + toString(): String
+  + equals(Object obj): boolean
+  + hashCode(): int
+}
+
+' MaintenanceRequest Class
+class MaintenanceRequest {
+  - String title
+  - String description
+  - String location
+  - String category
+  - Priority priority
+  - Status status
+  - User requester
+  - Enterprise sourceEnterprise
+  - Enterprise targetEnterprise
+  - User reviewedBy
+  - User assignedTo
+  - BigDecimal estimatedCost
+  - BigDecimal actualCost
+  - LocalDateTime submissionDate
+  - LocalDateTime reviewDate
+  - LocalDateTime completionDate
+  - String notes
+  + MaintenanceRequest()
+  + getTitle(): String
+  + setTitle(String title): void
+  + getDescription(): String
+  + getStatus(): Status
+  + setStatus(Status status): void
+  + getPriority(): Priority
+  + getRequester(): User
+  + getAssignedTo(): User
+  + getEstimatedCost(): BigDecimal
+  + getActualCost(): BigDecimal
+  + toString(): String
+  + equals(Object obj): boolean
+  + hashCode(): int
+}
+
+' Enums
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+  + getDisplayName(): String
+}
+
+enum Status {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  + getDisplayName(): String
+}
+
+' Interface
+interface GenericDAO<T> {
+  + create(T entity): int
+  + read(int id): T
+  + update(T entity): boolean
+  + delete(int id): boolean
+  + getAll(): List<T>
+}
+
+' DAO Classes
+class UserDAO {
+  - DatabaseManager dbManager
+  - RoleDAO roleDAO
+  - EnterpriseDAO enterpriseDAO
+  + UserDAO()
+  + create(User user): int
+  + read(int id): User
+  + update(User user): boolean
+  + delete(int id): boolean
+  + getAll(): List<User>
+  + authenticate(String username, String password): User
+  + findByUsername(String username): User
+  + getUsersByEnterprise(int enterpriseId): List<User>
+  + getUsersByRole(String roleName): List<User>
+}
+
+class MaintenanceRequestDAO {
+  - DatabaseManager dbManager
+  - UserDAO userDAO
+  - EnterpriseDAO enterpriseDAO
+  + MaintenanceRequestDAO()
+  + create(MaintenanceRequest request): int
+  + read(int id): MaintenanceRequest
+  + update(MaintenanceRequest request): boolean
+  + delete(int id): boolean
+  + getAll(): List<MaintenanceRequest>
+  + getRequestsByRequester(int userId): List<MaintenanceRequest>
+  + getRequestsByAssignedUser(int userId): List<MaintenanceRequest>
+  + getRequestsByStatus(Status status): List<MaintenanceRequest>
+  + getPendingRequests(): List<MaintenanceRequest>
+}
+
+class DatabaseManager {
+  - {static} DatabaseManager instance
+  - HikariDataSource dataSource
+  - DatabaseManager()
+  + {static} getInstance(): DatabaseManager
+  + getConnection(): Connection
+  + closePool(): void
+}
+
+' UI Classes
+class LoginFrame {
+  - JTextField usernameField
+  - JPasswordField passwordField
+  - JButton loginButton
+  - UserDAO userDAO
+  + LoginFrame()
+  - initComponents(): void
+  - performLogin(): void
+  - openDashboard(User user): void
+}
+
+class StudentDashboard {
+  - User currentUser
+  - MaintenanceRequestDAO requestDAO
+  - JTable requestTable
+  - DefaultTableModel tableModel
+  + StudentDashboard(User user)
+  - initComponents(): void
+  - loadRequests(): void
+  - createNewRequest(): void
+  - viewRequestDetails(): void
+}
+
+class AdminDashboard {
+  - User currentUser
+  - MaintenanceRequestDAO requestDAO
+  - UserDAO userDAO
+  - JTable requestTable
+  - DefaultTableModel tableModel
+  - JTabbedPane tabbedPane
+  + AdminDashboard(User user)
+  - initComponents(): void
+  - loadDashboard(): void
+  - approveAndAssignRequest(): void
+  - rejectRequest(): void
+  - viewRequestDetails(int requestId): void
+}
+
+class TechnicianDashboard {
+  - User currentUser
+  - MaintenanceRequestDAO requestDAO
+  - JTable requestTable
+  - DefaultTableModel tableModel
+  + TechnicianDashboard(User user)
+  - initComponents(): void
+  - loadAssignedWork(): void
+  - startWork(): void
+  - completeWork(): void
+  - viewWorkDetails(): void
+}
+
+' Inheritance Relationships
+BaseEntity <|-- Enterprise
+BaseEntity <|-- Role
+BaseEntity <|-- User
+BaseEntity <|-- MaintenanceRequest
+
+' Composition Relationships
+User *-- Role : has-a
+User *-- Enterprise : belongs-to
+MaintenanceRequest *-- User : requester
+MaintenanceRequest *-- User : assignedTo
+MaintenanceRequest *-- User : reviewedBy
+MaintenanceRequest *-- Enterprise : sourceEnterprise
+MaintenanceRequest *-- Enterprise : targetEnterprise
+MaintenanceRequest *-- Priority
+MaintenanceRequest *-- Status
+
+' Interface Implementation
+GenericDAO <|.. UserDAO : implements
+GenericDAO <|.. MaintenanceRequestDAO : implements
+
+' Dependencies
+UserDAO ..> DatabaseManager : uses
+MaintenanceRequestDAO ..> DatabaseManager : uses
+LoginFrame ..> UserDAO : uses
+StudentDashboard ..> MaintenanceRequestDAO : uses
+AdminDashboard ..> MaintenanceRequestDAO : uses
+AdminDashboard ..> UserDAO : uses
+TechnicianDashboard ..> MaintenanceRequestDAO : uses
+
+' Notes
+note right of BaseEntity
+  Abstract base class providing
+  common fields and methods
+  for all entities
+end note
+
+note right of GenericDAO
+  Generic interface defining
+  CRUD operations demonstrating
+  polymorphism
+end note
+
+note bottom of DatabaseManager
+  Singleton pattern for
+  database connection pooling
+  using HikariCP
+end note
+
+@enduml

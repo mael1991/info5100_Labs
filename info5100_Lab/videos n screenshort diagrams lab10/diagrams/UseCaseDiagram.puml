@@ -1,0 +1,142 @@
+@startuml Campus Maintenance System - Use Case Diagram
+
+' Title
+title Campus Maintenance Request System - Use Case Diagram
+
+' Actors
+actor Student as student
+actor "University Admin" as admin
+actor Technician as tech
+actor "MySQL Database" as db
+
+' System boundary
+rectangle "Campus Maintenance Request System" {
+  
+  ' Student Use Cases
+  usecase "Login to System" as UC1
+  usecase "Create Maintenance Request" as UC2
+  usecase "View My Requests" as UC3
+  usecase "View Request Status" as UC4
+  usecase "View Request Details" as UC5
+  usecase "Logout" as UC6
+  
+  ' Admin Use Cases
+  usecase "Review Pending Requests" as UC7
+  usecase "Approve Request" as UC8
+  usecase "Reject Request" as UC9
+  usecase "Assign to Technician" as UC10
+  usecase "View All Requests" as UC11
+  usecase "View Completed Work" as UC12
+  usecase "View Statistics" as UC13
+  
+  ' Technician Use Cases
+  usecase "View Assigned Work" as UC14
+  usecase "Start Work" as UC15
+  usecase "Complete Work" as UC16
+  usecase "Add Work Notes" as UC17
+  usecase "Record Actual Cost" as UC18
+  
+  ' System Use Cases
+  usecase "Authenticate User" as UC19
+  usecase "Store Request Data" as UC20
+  usecase "Update Request Status" as UC21
+  usecase "Send Notifications" as UC22
+}
+
+' Student relationships
+student --> UC1
+student --> UC2
+student --> UC3
+student --> UC4
+student --> UC5
+student --> UC6
+
+' Admin relationships
+admin --> UC1
+admin --> UC6
+admin --> UC7
+admin --> UC8
+admin --> UC9
+admin --> UC10
+admin --> UC11
+admin --> UC12
+admin --> UC13
+
+' Technician relationships
+tech --> UC1
+tech --> UC6
+tech --> UC14
+tech --> UC15
+tech --> UC16
+tech --> UC17
+tech --> UC18
+
+' Include relationships
+UC1 ..> UC19 : <<include>>
+UC2 ..> UC20 : <<include>>
+UC8 ..> UC10 : <<include>>
+UC8 ..> UC21 : <<include>>
+UC8 ..> UC22 : <<include>>
+UC9 ..> UC21 : <<include>>
+UC9 ..> UC22 : <<include>>
+UC16 ..> UC21 : <<include>>
+UC16 ..> UC22 : <<include>>
+
+' Extend relationships
+UC16 ..> UC17 : <<extend>>
+UC16 ..> UC18 : <<extend>>
+
+' Database relationships
+UC19 --> db
+UC20 --> db
+UC21 --> db
+UC3 --> db
+UC4 --> db
+UC11 --> db
+UC12 --> db
+UC14 --> db
+
+' Notes
+note right of UC2
+  **Work Request #1**
+  Student submits maintenance
+  request to University Admin
+end note
+
+note right of UC8
+  **Work Request #2**
+  Admin reviews and assigns
+  request to Technician
+end note
+
+note right of UC16
+  **Work Request #3**
+  Technician completes the
+  assigned work
+end note
+
+note right of UC12
+  **Work Request #4**
+  Admin views completed work
+  and can notify Student
+end note
+
+note bottom of student
+  Primary Actor: Ishmael Otchere
+  Enterprise: Northeastern University
+  Role: Student
+end note
+
+note bottom of admin
+  Secondary Actor
+  Enterprise: Northeastern University
+  Role: University Admin
+end note
+
+note bottom of tech
+  Secondary Actor
+  Enterprise: QuickFix Maintenance Co.
+  Role: Maintenance Technician
+end note
+
+@enduml
