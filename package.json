@@ -1,0 +1,35 @@
+{
+  "name": "ecom-microservices",
+  "version": "1.0.0",
+  "scripts": {
+    "start:gateway": "node --max-old-space-size=4096 services/api-gateway/index.js",
+    "start:auth": "node --max-old-space-size=4096 services/auth-service/index.js",
+    "start:catalog": "node --max-old-space-size=4096 services/catalog-service/index.js",
+    "start:order": "node --max-old-space-size=4096 services/order-service/index.js",
+    "start:inventory": "node --max-old-space-size=4096 services/inventory-service/index.js",
+    "start:payment": "node --max-old-space-size=4096 services/payment-service/index.js",
+    "start:review": "node --max-old-space-size=4096 services/review-service/index.js",
+    "start:shipping": "node --max-old-space-size=4096 services/shipping-service/index.js",
+    "start:seller": "node --max-old-space-size=4096 services/seller-service/index.js",
+    "start:messaging": "node --max-old-space-size=4096 services/messaging-service/index.js",
+    "start:notification": "node --max-old-space-size=4096 services/notification-service/index.js",
+    "start:analytics": "node --max-old-space-size=4096 services/analytics-service/index.js",
+    "start:search": "node --max-old-space-size=4096 services/search-service/index.js",
+    "start:all": "concurrently \"npm run start:gateway\" \"npm run start:auth\" \"npm run start:catalog\" \"npm run start:order\" \"npm run start:inventory\" \"npm run start:payment\" \"npm run start:review\" \"npm run start:shipping\" \"npm run start:seller\" \"npm run start:messaging\" \"npm run start:notification\" \"npm run start:analytics\" \"npm run start:search\"",
+    "smoke:e2e": "pwsh -File scripts/smoke-e2e.ps1",
+    "test:integration:event-chain": "pwsh -File scripts/integration-event-chain.ps1",
+    "test:integration:review": "pwsh -File scripts/integration-review-rating.ps1",
+    "test:unit:all": "node scripts/run-unit-tests-all.js",
+    "test:smoke": "npm run smoke:e2e && npm run test:integration:event-chain && npm run test:integration:review",
+    "test:all": "npm run test:unit:all && npm run test:smoke",
+    "runbook:replay": "node scripts/replay-dlq.js",
+    "bootstrap": "pwsh -File scripts/bootstrap.ps1",
+    "bootstrap:smoke": "pwsh -File scripts/bootstrap.ps1 -RunSmoke",
+    "stack:down": "docker compose down"
+  },
+  "dependencies": {
+    "amqplib": "^1.0.3",
+    "concurrently": "^8.2.2",
+    "dotenv": "^17.4.0"
+  }
+}

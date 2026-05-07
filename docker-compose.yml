@@ -1,0 +1,210 @@
+x-rabbitmq-env: &rabbitmq-env
+  RABBITMQ_URL: amqp://rabbitmq
+  EVENT_EXCHANGE: ecom.events
+  RABBITMQ_MAX_RETRIES: 3
+  RABBITMQ_RETRY_DELAY_MS: 5000
+
+x-service-base: &service-base
+  image: node:20
+  working_dir: /app
+  networks:
+    - ecom-network
+  depends_on:
+    - rabbitmq
+    - mongodb
+  environment:
+    RABBITMQ_URL: amqp://rabbitmq
+    EVENT_EXCHANGE: ecom.events
+    RABBITMQ_MAX_RETRIES: 3
+    RABBITMQ_RETRY_DELAY_MS: 5000
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.12-management
+    container_name: ecom-rabbitmq
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    networks:
+      - ecom-network
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+
+  mongodb:
+    image: mongo:6.0
+    container_name: ecom-mongodb
+    restart: always
+    ports:
+      - '${MONGO_HOST_PORT:-27018}:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-adminpassword}
+    networks:
+      - ecom-network
+    volumes:
+      - mongodb-data:/data/db
+
+  mongo-express:
+    image: mongo-express:latest
+    container_name: ecom-mongo-express
+    restart: unless-stopped
+    ports:
+      - '8081:8081'
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: ${MONGO_ROOT_USER:-admin}
+      ME_CONFIG_MONGODB_ADMINPASSWORD: ${MONGO_ROOT_PASSWORD:-adminpassword}
+      ME_CONFIG_MONGODB_URL: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/?authSource=admin
+      ME_CONFIG_BASICAUTH: false
+    depends_on:
+      - mongodb
+    networks:
+      - ecom-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: ecom-redis
+    ports:
+      - '6379:6379'
+    networks:
+      - ecom-network
+
+  api-gateway:
+    <<: *service-base
+    ports:
+      - '${GATEWAY_HOST_PORT:-4000}:4000'
+    environment:
+      GATEWAY_RATE_LIMIT: 120
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173}
+      MAX_BODY_SIZE: ${MAX_BODY_SIZE:-1mb}
+      AUTH_SERVICE_URL: http://auth-service:4001
+      CATALOG_SERVICE_URL: http://catalog-service:4002
+      ORDER_SERVICE_URL: http://order-service:4003
+      INVENTORY_SERVICE_URL: http://inventory-service:4004
+      PAYMENT_SERVICE_URL: http://payment-service:4005
+      REVIEW_SERVICE_URL: http://review-service:4006
+      SHIPPING_SERVICE_URL: http://shipping-service:4007
+      SELLER_SERVICE_URL: http://seller-service:4008
+      MESSAGING_SERVICE_URL: http://messaging-service:4009
+      NOTIFICATION_SERVICE_URL: http://notification-service:4010
+      ANALYTICS_SERVICE_URL: http://analytics-service:4011
+      SEARCH_SERVICE_URL: http://search-service:4012
+    volumes:
+      - ./services/api-gateway:/app
+    command: sh -c "npm install && node index.js"
+
+  auth-service:
+    <<: *service-base
+    environment:
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/auth_db?authSource=admin
+      JWT_SECRET: ${JWT_SECRET:-super-secret-ecommerce-key}
+      CLIENT_ID: ${CLIENT_ID:-web-client}
+      CLIENT_SECRET: ${CLIENT_SECRET:-web-client-secret}
+    volumes:
+      - ./services/auth-service:/app
+    command: sh -c "npm install && node index.js"
+
+  catalog-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/catalog_db?authSource=admin
+    volumes:
+      - ./services/catalog-service:/app
+    command: sh -c "npm install && node index.js"
+
+  order-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/order_db?authSource=admin
+    volumes:
+      - ./services/order-service:/app
+    command: sh -c "npm install && node index.js"
+
+  inventory-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/inventory_db?authSource=admin
+    volumes:
+      - ./services/inventory-service:/app
+    command: sh -c "npm install && node index.js"
+
+  payment-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/payment_db?authSource=admin
+    volumes:
+      - ./services/payment-service:/app
+    command: sh -c "npm install && node index.js"
+
+  review-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/review_db?authSource=admin
+      ORDER_SERVICE_URL: http://order-service:4003
+    volumes:
+      - ./services/review-service:/app
+    command: sh -c "npm install && node index.js"
+
+  shipping-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/shipping_db?authSource=admin
+    volumes:
+      - ./services/shipping-service:/app
+    command: sh -c "npm install && node index.js"
+
+  seller-service:
+    <<: *service-base
+    environment:
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/seller_db?authSource=admin
+    volumes:
+      - ./services/seller-service:/app
+    command: sh -c "npm install && node index.js"
+
+  messaging-service:
+    <<: *service-base
+    environment:
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/messaging_db?authSource=admin
+    volumes:
+      - ./services/messaging-service:/app
+    command: sh -c "npm install && node index.js"
+
+  notification-service:
+    <<: *service-base
+    volumes:
+      - ./services/notification-service:/app
+    command: sh -c "npm install && node index.js"
+
+  analytics-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/analytics_db?authSource=admin
+    volumes:
+      - ./services/analytics-service:/app
+    command: sh -c "npm install && node index.js"
+
+  search-service:
+    <<: *service-base
+    environment:
+      <<: *rabbitmq-env
+      MONGO_URI: mongodb://${MONGO_ROOT_USER:-admin}:${MONGO_ROOT_PASSWORD:-adminpassword}@mongodb:27017/search_db?authSource=admin
+    volumes:
+      - ./services/search-service:/app
+    command: sh -c "npm install && node index.js"
+
+networks:
+  ecom-network:
+    driver: bridge
+
+volumes:
+  rabbitmq-data:
+  mongodb-data:
